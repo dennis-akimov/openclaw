@@ -16,6 +16,7 @@ import {
   loadConfig,
   migrateLegacyConfig,
   readConfigFileSnapshot,
+  setRuntimeConfigSnapshot,
   writeConfigFile,
 } from "../config/config.js";
 import { formatConfigIssueLines } from "../config/issue-format.js";
@@ -414,11 +415,18 @@ export async function startGatewayServer(
   );
   // Unconditional startup migration: seed gateway.controlUi.allowedOrigins for existing
   // non-loopback installs that upgraded to v2026.2.26+ without required origins.
+  const cfgBeforeSeed = cfgAtStart;
   cfgAtStart = await maybeSeedControlUiAllowedOriginsAtStartup({
     config: cfgAtStart,
     writeConfig: writeConfigFile,
     log,
+    bind: opts.bind,
   });
+  // Update the runtime snapshot so WebSocket origin checks see the seeded origins
+  // immediately, without requiring a restart.
+  if (cfgAtStart !== cfgBeforeSeed) {
+    setRuntimeConfigSnapshot(cfgAtStart);
+  }
 
   initSubagentRegistry();
   const defaultAgentId = resolveDefaultAgentId(cfgAtStart);

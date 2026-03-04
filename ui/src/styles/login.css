@@ -1,0 +1,56 @@
+/* ===========================================
+   Login Page
+   =========================================== */
+
+.login-backdrop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.login-logo {
+  width: 40px;
+  height: 40px;
+}
+
+.login-error {
+  margin-bottom: 16px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-submit {
+  align-self: flex-start;
+}
+
+.login-help {
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Topbar logout button */
+.topbar-logout {
+  margin-left: 6px;
+}

@@ -108,6 +108,11 @@ RUN pnpm ui:build
 USER root
 RUN ln -sf /app/openclaw.mjs /usr/local/bin/openclaw \
  && chmod 755 /app/openclaw.mjs
+# Pre-create the config and workspace directories with correct ownership so that
+# Docker named volumes inherit node:node ownership on first mount (empty-volume
+# initialization copies permissions from the image mount point).
+RUN mkdir -p /home/node/.openclaw/workspace \
+ && chown -R node:node /home/node/.openclaw
 
 ENV NODE_ENV=production
 

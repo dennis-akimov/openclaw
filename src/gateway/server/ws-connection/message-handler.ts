@@ -537,9 +537,18 @@ export function attachGatewayWsMessageHandler(params: {
         const hasTokenAuth = Boolean(connectParams.auth?.token);
         const hasPasswordAuth = Boolean(connectParams.auth?.password);
         const hasSharedAuth = hasTokenAuth || hasPasswordAuth;
+        const controlUiConfigBase = configSnapshot.gateway?.controlUi;
+        // Allow env var to override dangerouslyDisableDeviceAuth for Docker/dev setups
+        // where the Control UI runs over plain HTTP without SubtleCrypto.
+        const envDisableDeviceAuth =
+          process.env.OPENCLAW_CONTROL_UI_DISABLE_DEVICE_AUTH?.trim().toLowerCase();
+        const controlUiConfig =
+          envDisableDeviceAuth === "1" || envDisableDeviceAuth === "true"
+            ? { ...controlUiConfigBase, dangerouslyDisableDeviceAuth: true }
+            : controlUiConfigBase;
         const controlUiAuthPolicy = resolveControlUiAuthPolicy({
           isControlUi,
-          controlUiConfig: configSnapshot.gateway?.controlUi,
+          controlUiConfig,
           deviceRaw,
         });
         const device = controlUiAuthPolicy.device;

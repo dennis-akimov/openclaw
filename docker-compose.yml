@@ -1,17 +1,30 @@
+volumes:
+  openclaw-config:
+  openclaw-workspace:
+  cliproxy-auth:
+
 services:
+  # ── Gateway (headless — no UI static files needed) ──────────
   openclaw-gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runtime
     image: ${OPENCLAW_IMAGE:-openclaw:local}
+    container_name: openclaw-gateway
+    env_file: .env.example
     environment:
       HOME: /home/node
       TERM: xterm-256color
-      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
-      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-}
-      CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY:-}
-      CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY:-}
-      CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE:-}
+      OPENCLAW_AUTO_PLUGINS: "github:binglius/claw-search"
+    depends_on:
+      - cliproxy
     volumes:
-      - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
-      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - openclaw-config:/home/node/.openclaw
+      - openclaw-workspace:/home/node/.openclaw/workspace
+      ## Dev config: disables device pairing + points Anthropic to CLIProxyAPI.
+      - ./docker/openclaw.dev.json:/home/node/.openclaw/openclaw.json
+      - ./docker/entrypoint.sh:/home/node/entrypoint.sh:ro
       ## Uncomment the lines below to enable sandbox isolation
       ## (agents.defaults.sandbox). Requires Docker CLI in the image
       ## (build with --build-arg OPENCLAW_INSTALL_DOCKER_CLI=1) or use
@@ -20,11 +33,13 @@ services:
       # - /var/run/docker.sock:/var/run/docker.sock
     # group_add:
     #   - "${DOCKER_GID:-999}"
+    ## Gateway is now behind nginx; no host port needed for the UI.
+    ## Keep bridge port exposed for direct API consumers.
     ports:
-      - "${OPENCLAW_GATEWAY_PORT:-18789}:18789"
       - "${OPENCLAW_BRIDGE_PORT:-18790}:18790"
     init: true
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/home/node/entrypoint.sh"]
     command:
       [
         "node",
@@ -34,6 +49,7 @@ services:
         "${OPENCLAW_GATEWAY_BIND:-lan}",
         "--port",
         "18789",
+        "--allow-unconfigured",
       ]
     healthcheck:
       test:
@@ -48,26 +64,72 @@ services:
       retries: 5
       start_period: 20s
 
+  # ── Control UI (nginx — serves static SPA, proxies API/WS) ─
+  control-ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: control-ui
+    image: openclaw-ui:local
+    container_name: openclaw-ui
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      openclaw-gateway:
+        condition: service_healthy
+    ports:
+      - "${OPENCLAW_GATEWAY_PORT:-18789}:80"
+    restart: unless-stopped
+
+  # ── CLIProxyAPI (Anthropic API proxy via Claude CLI OAuth) ──
+  cliproxy:
+    image: eceasy/cli-proxy-api:latest
+    container_name: cliproxy
+    ports:
+      - "18792:8317"  # CLIProxyAPI (API + management UI + management API)
+    volumes:
+      - ./docker/cliproxy/config.yaml:/CLIProxyAPI/config.yaml
+      - cliproxy-auth:/data/auth
+      - ~/.claude:/root/.claude:ro
+    restart: unless-stopped
+
+  # ── SearXNG (meta search engine for claw-search plugin) ─────
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    depends_on:
+      - redis
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    ports:
+      - "8888:8080"
+    restart: unless-stopped
+
+  # ── Redis (SearXNG caching backend) ─────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: searxng-redis
+    command: redis-server --save "" --appendonly no
+    restart: unless-stopped
+
+  # ── CLI helper container (shares gateway network) ───────────
   openclaw-cli:
     image: ${OPENCLAW_IMAGE:-openclaw:local}
     network_mode: "service:openclaw-gateway"
+    container_name: openclaw-cli
     cap_drop:
       - NET_RAW
       - NET_ADMIN
     security_opt:
       - no-new-privileges:true
+    env_file: .env.example
     environment:
       HOME: /home/node
       TERM: xterm-256color
-      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
-      OPENCLAW_ALLOW_INSECURE_PRIVATE_WS: ${OPENCLAW_ALLOW_INSECURE_PRIVATE_WS:-}
       BROWSER: echo
-      CLAUDE_AI_SESSION_KEY: ${CLAUDE_AI_SESSION_KEY:-}
-      CLAUDE_WEB_SESSION_KEY: ${CLAUDE_WEB_SESSION_KEY:-}
-      CLAUDE_WEB_COOKIE: ${CLAUDE_WEB_COOKIE:-}
     volumes:
-      - ${OPENCLAW_CONFIG_DIR}:/home/node/.openclaw
-      - ${OPENCLAW_WORKSPACE_DIR}:/home/node/.openclaw/workspace
+      - openclaw-config:/home/node/.openclaw
+      - openclaw-workspace:/home/node/.openclaw/workspace
     stdin_open: true
     tty: true
     init: true

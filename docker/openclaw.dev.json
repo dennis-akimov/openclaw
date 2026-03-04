@@ -1,0 +1,46 @@
+{
+  "gateway": {
+    "controlUi": {
+      "dangerouslyDisableDeviceAuth": true
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": "anthropic/claude-haiku-4-5-20251001"
+    }
+  },
+  "tools": {
+    "web": {
+      "search": {
+        "enabled": false
+      }
+    }
+  },
+  "plugins": {
+    "allow": ["claw-search"],
+    "entries": {
+      "claw-search": {
+        "enabled": true,
+        "config": {
+          "baseUrl": "http://searxng:8080",
+          "maxResults": 10,
+          "language": "en"
+        }
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "anthropic": {
+        "baseUrl": "http://cliproxy:8317/v1",
+        "apiKey": "sk-openclaw-proxy-token",
+        "api": "openai-completions",
+        "models": [
+          { "id": "claude-haiku-4-5-20251001", "name": "Claude Haiku 4.5" },
+          { "id": "claude-sonnet-4-6", "name": "Claude Sonnet 4.6" },
+          { "id": "claude-opus-4-6", "name": "Claude Opus 4.6" }
+        ]
+      }
+    }
+  }
+}

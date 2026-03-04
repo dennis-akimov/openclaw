@@ -1,0 +1,34 @@
+# SearXNG settings for OpenClaw claw-search plugin
+# Docs: https://docs.searxng.org/admin/settings/settings.html
+
+use_default_settings: true
+
+general:
+  instance_name: "OpenClaw Search"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "openclaw-searxng-secret-change-me"
+  limiter: false
+  image_proxy: false
+  port: 8080
+  bind_address: "0.0.0.0"
+
+redis:
+  url: "redis://redis:6379/0"
+
+engines:
+  - name: baidu
+    disabled: false
+  - name: sogou
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: bilibili
+    disabled: false

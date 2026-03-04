@@ -1,0 +1,12 @@
+# CLIProxyAPI config — see https://help.router-for.me/configuration/basic
+# Authenticate to Claude CLI first: run the container once interactively
+# to complete OAuth, then restart with this config.
+
+auth-dir: "/data/auth"
+port: 8317
+remote-management:
+  allow-remote: true
+  secret-key: "$2a$10$Fi16CjfahDlFz.D0Kc4Y7.gjTJjn4cSX1yTQ5mt23rmObMLGr0qty"
+api-keys:
+  - "sk-openclaw-proxy-token"
+logging-to-file: true

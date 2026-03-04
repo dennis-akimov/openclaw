@@ -13,6 +13,7 @@ export const en: TranslationMap = {
     na: "n/a",
     docs: "Docs",
     resources: "Resources",
+    logout: "Logout",
   },
   nav: {
     chat: "Chat",
@@ -105,6 +106,15 @@ export const en: TranslationMap = {
       hint: "This page is HTTP, so the browser blocks device identity. Use HTTPS (Tailscale Serve) or open {url} on the gateway host.",
       stayHttp: "If you must stay on HTTP, set {config} (token-only).",
     },
+  },
+  login: {
+    title: "Gateway Dashboard",
+    tokenLabel: "Gateway Token",
+    tokenPlaceholder: "Paste your gateway token",
+    connect: "Connect",
+    error: "Authentication failed: {reason}",
+    help: "Run {command} to get a tokenized URL, or paste your token above.",
+    docsLink: "Docs: Control UI auth",
   },
   chat: {
     disconnected: "Disconnected from gateway.",

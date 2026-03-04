@@ -76,6 +76,7 @@ import { renderDebug } from "./views/debug.ts";
 import { renderExecApprovalPrompt } from "./views/exec-approval.ts";
 import { renderGatewayUrlConfirmation } from "./views/gateway-url-confirmation.ts";
 import { renderInstances } from "./views/instances.ts";
+import { isAuthGateActive, renderLogin } from "./views/login.ts";
 import { renderLogs } from "./views/logs.ts";
 import { renderNodes } from "./views/nodes.ts";
 import { renderOverview } from "./views/overview.ts";
@@ -139,6 +140,22 @@ function resolveAssistantAvatarUrl(state: AppViewState): string | undefined {
 }
 
 export function renderApp(state: AppViewState) {
+  if (
+    isAuthGateActive(state.connected, state.lastError, state.lastErrorCode, state.settings.token)
+  ) {
+    const basePath = normalizeBasePath(state.basePath ?? "");
+    return renderLogin({
+      basePath,
+      settings: state.settings,
+      lastError: state.lastError,
+      lastErrorCode: state.lastErrorCode,
+      onConnect: (token: string) => {
+        state.applySettings({ ...state.settings, token });
+        state.connect();
+      },
+    });
+  }
+
   const openClawVersion =
     (typeof state.hello?.server?.version === "string" && state.hello.server.version.trim()) ||
     state.updateAvailable?.currentVersion ||
@@ -258,6 +275,19 @@ export function renderApp(state: AppViewState) {
             <span class="mono">${state.connected ? t("common.ok") : t("common.offline")}</span>
           </div>
           ${renderThemeToggle(state)}
+          ${
+            state.settings.token.trim()
+              ? html`<button
+                class="btn btn--sm btn--icon topbar-logout"
+                @click=${() => {
+                  state.applySettings({ ...state.settings, token: "" });
+                  state.connect();
+                }}
+                title=${t("common.logout")}
+                aria-label=${t("common.logout")}
+              >${icons.logOut}</button>`
+              : ""
+          }
         </div>
       </header>
       <aside class="nav ${state.settings.navCollapsed ? "nav--collapsed" : ""}">
